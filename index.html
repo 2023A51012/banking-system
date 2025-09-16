@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Nationalized Bank System</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      margin: 0;
+      background: #f0f4f9;
+      color: #2c3e50;
+    }
+
+    header {
+      background: linear-gradient(90deg, #2980b9, #6dd5fa, #00c6ff);
+      padding: 20px;
+      text-align: center;
+      color: white;
+      font-size: 24px;
+      font-weight: bold;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 20px auto;
+      padding: 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      transition: 0.3s;
+    }
+    .card:hover {
+      transform: scale(1.02);
+    }
+
+    h2 {
+      margin-bottom: 10px;
+      font-size: 18px;
+      color: #34495e;
+    }
+
+    input, select, button {
+      margin: 8px 0;
+      padding: 10px;
+      width: 100%;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    button {
+      background: linear-gradient(90deg, #00c6ff, #0072ff);
+      color: white;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: linear-gradient(90deg, #0072ff, #00c6ff);
+    }
+
+    .output {
+      margin-top: 15px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #ecf0f1;
+      min-height: 30px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: center;
+      border-bottom: 1px solid #ddd;
+    }
+
+    th {
+      background: #2980b9;
+      color: white;
+    }
+
+    tr:hover {
+      background: #f1f9ff;
+    }
+  </style>
+</head>
+<body>
+  <header>🏦 Nationalized Bank System</header>
+
+  <div class="container">
+    <div class="grid">
+      <!-- Create Account -->
+      <div class="card">
+        <h2>Create Account</h2>
+        <input id="accNum" placeholder="Account Number">
+        <input id="accName" placeholder="Customer Name">
+        <select id="accType">
+          <option value="savings">Savings</option>
+          <option value="current">Current</option>
+        </select>
+        <button onclick="createAccount()">Create Account</button>
+      </div>
+
+      <!-- Deposit -->
+      <div class="card">
+        <h2>Deposit</h2>
+        <input id="depAcc" placeholder="Account Number">
+        <input id="depAmt" type="number" placeholder="Amount">
+        <button onclick="deposit()">Deposit</button>
+      </div>
+
+      <!-- Withdraw -->
+      <div class="card">
+        <h2>Withdraw</h2>
+        <input id="withAcc" placeholder="Account Number">
+        <input id="withAmt" type="number" placeholder="Amount">
+        <button onclick="withdraw()">Withdraw</button>
+      </div>
+
+      <!-- Transfer -->
+      <div class="card">
+        <h2>Transfer</h2>
+        <input id="fromAcc" placeholder="From Account">
+        <input id="toAcc" placeholder="To Account">
+        <input id="transAmt" type="number" placeholder="Amount">
+        <button onclick="transfer()">Transfer</button>
+      </div>
+
+      <!-- Interest -->
+      <div class="card">
+        <h2>Apply Interest (Savings)</h2>
+        <input id="intAcc" placeholder="Account Number">
+        <button onclick="applyInterest()">Apply Interest</button>
+      </div>
+    </div>
+
+    <h2 style="margin-top:30px;">📊 Accounts Overview</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Account No</th>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Balance</th>
+        </tr>
+      </thead>
+      <tbody id="accountsTable"></tbody>
+    </table>
+
+    <div class="output" id="output"></div>
+  </div>
+
+  <script>
+    // Account storage
+    const accounts = {};
+
+    class Account {
+      constructor(number, name, balance=0) {
+        this.number = number;
+        this.name = name;
+        this.balance = balance;
+      }
+      deposit(amount) {
+        if(amount > 0) { this.balance += amount; return true; }
+        return false;
+      }
+      withdraw(amount) {
+        if(amount > 0 && amount <= this.balance) {
+          this.balance -= amount; return true;
+        }
+        return false;
+      }
+      transfer(target, amount) {
+        if(this.withdraw(amount)) { target.deposit(amount); return true; }
+        return false;
+      }
+    }
+
+    class SavingsAccount extends Account {
+      constructor(number, name, balance=0, rate=0.03) {
+        super(number, name, balance);
+        this.type = "Savings";
+        this.rate = rate;
+      }
+      applyInterest() {
+        const interest = this.balance * this.rate;
+        this.balance += interest;
+        return interest;
+      }
+    }
+
+    class CurrentAccount extends Account {
+      constructor(number, name, balance=0) {
+        super(number, name, balance);
+        this.type = "Current";
+      }
+    }
+
+    function createAccount() {
+      const num = document.getElementById("accNum").value;
+      const name = document.getElementById("accName").value;
+      const type = document.getElementById("accType").value;
+
+      if(num && name) {
+        if(type === "savings") {
+          accounts[num] = new SavingsAccount(num, name, 0);
+        } else {
+          accounts[num] = new CurrentAccount(num, name, 0);
+        }
+        show(`✅ Account ${num} (${type}) created for ${name}`);
+        updateTable();
+      } else {
+        show("⚠️ Enter valid account details!");
+      }
+    }
+
+    function deposit() {
+      const num = document.getElementById("depAcc").value;
+      const amt = parseFloat(document.getElementById("depAmt").value);
+      if(accounts[num] && accounts[num].deposit(amt)) {
+        show(`💰 Deposited ₹${amt} to ${num}.`);
+        updateTable();
+      } else { show("⚠️ Deposit failed!"); }
+    }
+
+    function withdraw() {
+      const num = document.getElementById("withAcc").value;
+      const amt = parseFloat(document.getElementById("withAmt").value);
+      if(accounts[num] && accounts[num].withdraw(amt)) {
+        show(`💸 Withdrawn ₹${amt} from ${num}.`);
+        updateTable();
+      } else { show("⚠️ Withdrawal failed (Insufficient funds?)"); }
+    }
+
+    function transfer() {
+      const from = document.getElementById("fromAcc").value;
+      const to = document.getElementById("toAcc").value;
+      const amt = parseFloat(document.getElementById("transAmt").value);
+      if(accounts[from] && accounts[to] && accounts[from].transfer(accounts[to], amt)) {
+        show(`🔄 Transferred ₹${amt} from ${from} ➝ ${to}`);
+        updateTable();
+      } else { show("⚠️ Transfer failed!"); }
+    }
+
+    function applyInterest() {
+      const num = document.getElementById("intAcc").value;
+      const acc = accounts[num];
+      if(acc && acc instanceof SavingsAccount) {
+        const interest = acc.applyInterest();
+        show(`📈 Interest ₹${interest.toFixed(2)} applied to ${num}.`);
+        updateTable();
+      } else {
+        show("⚠️ Interest only applies to Savings Accounts!");
+      }
+    }
+
+    function updateTable() {
+      const tbody = document.getElementById("accountsTable");
+      tbody.innerHTML = "";
+      for(let num in accounts) {
+        const acc = accounts[num];
+        tbody.innerHTML += `
+          <tr>
+            <td>${acc.number}</td>
+            <td>${acc.name}</td>
+            <td>${acc.type || "Current"}</td>
+            <td>₹${acc.balance.toFixed(2)}</td>
+          </tr>
+        `;
+      }
+    }
+
+    function show(msg) {
+      document.getElementById("output").innerText = msg;
+    }
+  </script>
+</body>
+</html>
